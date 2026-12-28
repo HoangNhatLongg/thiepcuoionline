@@ -1,0 +1,25 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Thanh and Anh//Wedding Invitation//VI
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:thanh-anh-20270116-1000@wedding.local
+DTSTAMP:20261228T000000Z
+DTSTART:20270116T030000Z
+DTEND:20270116T040000Z
+SUMMARY:Lễ thành hôn - Trường Thành và Diệp Anh
+LOCATION:Tư gia nhà trai\, Thôn Thuận Hà\, Thuận Hạnh\, Lâm Đồng
+DESCRIPTION:Hôn lễ lúc 10:00 ngày 16/01/2027 (giờ Việt Nam).
+END:VEVENT
+BEGIN:VEVENT
+UID:thanh-anh-20270116-1100@wedding.local
+DTSTAMP:20261228T000000Z
+DTSTART:20270116T040000Z
+DURATION:PT1H
+SUMMARY:Tiệc cưới - Trường Thành và Diệp Anh
+LOCATION:Tư gia nhà trai\, Thôn Thuận Hà\, Thuận Hạnh\, Lâm Đồng
+DESCRIPTION:Tiệc bắt đầu lúc 11:00 (giờ Việt Nam). Thời lượng 1 giờ
+  chỉ để đặt lịch\; thiệp không ghi giờ kết thúc.
+END:VEVENT
+END:VCALENDAR
