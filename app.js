@@ -1,11 +1,11 @@
 const weddingDate = new Date('2027-01-16T11:00:00+07:00').getTime();
-const units = ['days', 'hours', 'minutes', 'seconds'];
+const byId = id => document.getElementById(id);
 function updateCountdown() {
   const remaining = Math.max(0, Math.floor((weddingDate - Date.now()) / 1000));
   const values = [Math.floor(remaining / 86400), Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
-  units.forEach((unit, index) => { document.getElementById(unit).textContent = String(values[index]).padStart(2, '0'); });
+  ['days', 'hours', 'minutes', 'seconds'].forEach((unit, index) => { byId(unit).textContent = String(values[index]).padStart(2, '0'); });
   if (remaining === 0) {
-    document.getElementById('countdown-heading').textContent = 'Cảm ơn bạn đã cùng chia sẻ ngày hạnh phúc';
+    byId('countdown-heading').textContent = 'Cảm ơn bạn đã cùng chia sẻ ngày hạnh phúc';
     return false;
   }
   return true;
@@ -14,132 +14,52 @@ if (updateCountdown()) {
   const timer = setInterval(() => { if (!updateCountdown()) clearInterval(timer); }, 1000);
 }
 const config = window.WEDDING_CONFIG || {};
-const byId = id => document.getElementById(id);
-const params = new URLSearchParams(window.location.search);
-const cleanName = (value, fallback) => (value || '').trim().slice(0, 80) || fallback;
-let senderName = cleanName(params.get('nguoi_gui'), config.defaultSender || 'Gia đình Triều Thúy');
-let guestName = cleanName(params.get('khach'), config.defaultGuest || 'Quý khách');
-
-function invitationUrl() {
-  const url = new URL(window.location.href);
-  url.hash = '';
-  url.searchParams.set('nguoi_gui', senderName);
-  url.searchParams.set('khach', guestName);
-  return url.href;
-}
-function renderNames() {
-  byId('cover-sender').textContent = senderName;
-  byId('cover-guest').textContent = guestName;
-  byId('guest-name').textContent = guestName;
-  byId('sender-signature').textContent = `${senderName} kính mời`;
-  byId('invitation-link').value = invitationUrl();
-}
-renderNames();
-
-function showDialog(id) {
-  byId(id).showModal();
-  document.body.classList.add('dialog-open');
-}
-document.querySelectorAll('dialog').forEach(dialog => {
-  dialog.addEventListener('close', () => {
-    if (!document.querySelector('dialog[open]')) document.body.classList.remove('dialog-open');
-  });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-  });
-});
-document.querySelectorAll('[data-close-dialog]').forEach(button => {
-  button.addEventListener('click', () => byId(button.dataset.closeDialog).close());
-});
-document.querySelectorAll('[data-edit-invitation]').forEach(button => {
-  button.addEventListener('click', () => {
-    byId('sender-input').value = senderName;
-    byId('guest-input').value = guestName;
-    byId('edit-status').textContent = '';
-    showDialog('edit-dialog');
-  });
-});
-function saveNames() {
-  senderName = cleanName(byId('sender-input').value, config.defaultSender || 'Gia đình Triều Thúy');
-  guestName = cleanName(byId('guest-input').value, config.defaultGuest || 'Quý khách');
-  renderNames();
-  try { history.replaceState(null, '', invitationUrl()); } catch { /* Local files can still copy the generated link. */ }
-}
-byId('invitation-form').addEventListener('submit', event => {
-  event.preventDefault();
-  saveNames();
-  byId('edit-status').textContent = 'Đã lưu tên trên bao thiệp và lời mời.';
-});
-byId('copy-invitation-link').addEventListener('click', async () => {
-  if (!byId('invitation-form').reportValidity()) return;
-  saveNames();
-  try {
-    await navigator.clipboard.writeText(invitationUrl());
-    byId('edit-status').textContent = 'Đã sao chép liên kết lời mời của bạn.';
-  } catch {
-    byId('invitation-link').focus();
-    byId('invitation-link').select();
-    byId('edit-status').textContent = 'Hãy sao chép liên kết đang được chọn.';
-  }
-});
+const guest = new URLSearchParams(window.location.search).get('khach');
+const guestName = (guest || '').trim().slice(0, 80) || config.defaultGuest || 'Quý khách';
+byId('cover-guest').textContent = guestName;
+byId('guest-name').textContent = guestName;
 
 const audio = byId('wedding-audio');
-let audioSource = config.audioSrc || '';
-let localAudioUrl = '';
+const musicButton = byId('music-toggle');
+const trackTitle = config.audioTitle || 'Em Đồng Ý (I Do) — Đức Phúc';
 let wantsMusic = true;
 let invitationOpen = false;
-audio.volume = Number(byId('music-volume').value);
-if (audioSource) {
-  audio.src = audioSource;
-  byId('track-name').textContent = config.audioTitle || 'Nhạc cưới';
-}
+audio.volume = 0.5;
+audio.src = config.audioSrc || 'assets/em-dong-y-i-do.mp3';
+byId('music-track-title').textContent = trackTitle;
 function updateMusicButton() {
   const playing = !audio.paused && !audio.ended;
-  byId('music-toggle').setAttribute('aria-pressed', String(playing));
+  const action = playing ? 'Tạm dừng nhạc' : 'Phát nhạc';
+  musicButton.setAttribute('aria-pressed', String(playing));
+  musicButton.setAttribute('aria-label', `${action}: ${trackTitle}`);
+  musicButton.title = action;
   byId('music-dock').classList.toggle('is-playing', playing);
-  byId('music-toggle-label').textContent = !audioSource ? 'Chọn nhạc' : playing ? 'Tắt nhạc' : 'Bật nhạc';
 }
 async function playMusic() {
-  if (!audioSource || !invitationOpen) return;
+  if (!invitationOpen) return;
   try {
     await audio.play();
     byId('music-status').textContent = '';
   } catch {
-    byId('music-status').textContent = audio.error ? 'Không phát được tệp này. Bạn hãy chọn tệp âm thanh khác.' : 'Chạm “Bật nhạc” để bắt đầu phát.';
+    byId('music-status').textContent = audio.error ? 'Chưa tải được nhạc. Chạm tên bài hát để thử lại.' : 'Chạm tên bài hát để phát nhạc.';
   }
   updateMusicButton();
 }
 audio.addEventListener('play', updateMusicButton);
 audio.addEventListener('pause', updateMusicButton);
 audio.addEventListener('error', () => {
-  byId('music-status').textContent = 'Không phát được tệp này. Bạn hãy chọn tệp âm thanh khác.';
+  byId('music-status').textContent = 'Chưa tải được nhạc. Chạm tên bài hát để thử lại.';
   updateMusicButton();
 });
-byId('music-toggle').addEventListener('click', () => {
-  if (!audioSource) { showDialog('music-dialog'); return; }
-  if (audio.paused) { wantsMusic = true; void playMusic(); }
-  else { wantsMusic = false; audio.pause(); }
-});
-byId('music-options').addEventListener('click', () => showDialog('music-dialog'));
-byId('music-volume').addEventListener('input', event => { audio.volume = Number(event.target.value); });
-byId('audio-file').addEventListener('change', event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|ogg|wav|aac|flac)$/i.test(file.name)) {
-    byId('music-status').textContent = 'Vui lòng chọn một tệp âm thanh.';
-    return;
+musicButton.addEventListener('click', () => {
+  if (audio.paused) {
+    wantsMusic = true;
+    if (audio.error) audio.load();
+    void playMusic();
+  } else {
+    wantsMusic = false;
+    audio.pause();
   }
-  audio.pause();
-  if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
-  localAudioUrl = URL.createObjectURL(file);
-  audioSource = localAudioUrl;
-  audio.src = audioSource;
-  byId('track-name').textContent = file.name;
-  wantsMusic = true;
-  updateMusicButton();
-  void playMusic();
 });
 updateMusicButton();
 
@@ -151,7 +71,7 @@ byId('open-invitation').addEventListener('click', () => {
   byId('open-invitation').disabled = true;
   content.hidden = false;
   content.inert = true;
-  // Keep play() in the click gesture so browsers can allow audio after opening.
+  // Start the supplied recording directly from the user's opening gesture.
   if (wantsMusic) void playMusic();
   cover.classList.add('is-opening');
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
@@ -177,5 +97,19 @@ byId('close-invitation').addEventListener('click', () => {
   cover.scrollTop = 0;
   byId('open-invitation').focus({preventScroll: true});
 });
-byId('view-original').addEventListener('click', () => showDialog('original-dialog'));
-byId('close-dialog').addEventListener('click', () => byId('original-dialog').close());
+const dialog = byId('original-dialog');
+byId('view-original').addEventListener('click', () => { dialog.showModal(); document.body.classList.add('dialog-open'); });
+byId('close-dialog').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => document.body.classList.remove('dialog-open'));
+dialog.addEventListener('click', event => {
+  if (event.target !== dialog) return;
+  const rect = dialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+});
+
+const album=byId('album-dialog');let photoIndex=0;const photoCaptions=['Một lời hẹn trọn đời','Từ hôm nay, mình chung đôi','Nàng thơ của ngày hạnh phúc','Bên nhau, bình yên','Ngày tình yêu đơm hoa','Nắm tay nhau, đi tiếp'];
+function renderPhoto(direction){byId('album-photo').src='assets/album-'+(photoIndex+1)+'.png';byId('album-photo').alt='Ảnh cưới '+(photoIndex+1)+' — '+photoCaptions[photoIndex];byId('album-counter').textContent=(photoIndex+1)+' / 6';byId('book-caption').textContent=photoCaptions[photoIndex];byId('album-prev').disabled=photoIndex===0;byId('album-next').disabled=photoIndex===5;const page=byId('book-page');page.classList.remove('turn-next','turn-prev');void page.offsetWidth;if(direction)page.classList.add(direction>0?'turn-next':'turn-prev');}
+let turningPhoto=false;
+function turnPhoto(step){const next=Math.max(0,Math.min(5,photoIndex+step));if(next===photoIndex||turningPhoto)return;const page=byId('book-page');const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){photoIndex=next;renderPhoto(0);return;}turningPhoto=true;const sheet=page.cloneNode(true);sheet.removeAttribute('id');sheet.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));sheet.setAttribute('aria-hidden','true');sheet.className='book-page page-turn-layer '+(step>0?'next-sheet':'previous-sheet');if(step<0){sheet.querySelector('img').src='assets/album-'+(next+1)+'.png';sheet.querySelector('figcaption').textContent=(next+1)+' / 6';}if(step>0){photoIndex=next;renderPhoto(0);}page.appendChild(sheet);window.setTimeout(()=>{if(step<0){photoIndex=next;renderPhoto(0);}sheet.remove();turningPhoto=false;},560);}
+function openAlbum(){renderPhoto(0);album.showModal();document.body.classList.add('dialog-open');}
+byId('view-album').addEventListener('click',openAlbum);byId('view-album-inside').addEventListener('click',openAlbum);byId('close-album').addEventListener('click',()=>album.close());album.addEventListener('close',()=>document.body.classList.remove('dialog-open'));byId('album-prev').addEventListener('click',()=>turnPhoto(-1));byId('album-next').addEventListener('click',()=>turnPhoto(1));album.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();turnPhoto(1)}if(e.key==='ArrowLeft'){e.preventDefault();turnPhoto(-1)}});let swipeStart=null;byId('photo-book').addEventListener('touchstart',e=>{swipeStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY}},{passive:true});byId('photo-book').addEventListener('touchend',e=>{if(!swipeStart)return;const dx=e.changedTouches[0].clientX-swipeStart.x,dy=e.changedTouches[0].clientY-swipeStart.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))turnPhoto(dx<0?1:-1);swipeStart=null},{passive:true});
